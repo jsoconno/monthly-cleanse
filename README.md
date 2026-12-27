@@ -33,6 +33,19 @@ React, Vite, Tailwind and shadcn/ui, set in DM Sans. Menu indexes in `src/plan.j
 
 Recipes are independent adaptations with links to published Medical Medium sources where available. Sources are credited for attribution only. Their health claims are not verified here, and scaled amounts are this planner's arithmetic, not the publisher's. No affiliation or endorsement. This is a kitchen organizer, not medical advice or a claim that a cleanse removes toxins. Adjust portions and nutrition for your needs.
 
+## Prep and storage
+
+Prep batches only work that saves effort at the meal itself, and leaves food fresh where quality needs it. Tasks scale with the number of people. Tasks kept from the first release keep their saved progress, and new tasks start unticked.
+
+- **Smoothie bananas, every Sunday.** Peeled, quartered, frozen in a single layer on a tray, then packed into reusable airtight containers. This follows the [CSU Extension tray method](https://pueblo.extension.colostate.edu/programs/family-consumer-science/nww-fruitfreezing/), which notes that untreated fruit may darken. NCHFP's [frozen storage times](https://nchfp.uga.edu/how/freeze/freeze-general-information/how-long-can-i-store-frozen-foods/) give fruit 8–12 months at 0°F for quality, well beyond a week.
+- **Smoothies and juices** are blended fresh each time, as the recipes say.
+- **Berry bowls** are portioned unwashed and rinsed when served. FDA's [Selecting and Serving Produce Safely](https://www.fda.gov/food/buy-store-serve-safe-food/selecting-and-serving-produce-safely) advises washing produce under running water before eating and keeping perishable produce at 40°F or below.
+- **Date caramel** is made Monday evening for Tuesday and kept covered in the fridge. The one-night hold is a quality choice. No published shelf life covers this mixture.
+- **Ketchup and honey mustard** may be made Thursday evening for Friday. This overnight hold is a quality and handling choice, not a validated shelf life. Neither sauce has oil, so NCHFP's [garlic-in-oil](https://nchfp.uga.edu/how/freeze/vegetable/freezing-garlic-in-oil/) and [pesto](https://nchfp.uga.edu/how/freeze/vegetable/freezing-pesto/) guidance, written for oil-based mixtures, is not applied. The pesto stays fresh because its basil darkens.
+- **Spinach soup** stays fresh. Its ingredients are set aside, and the avocado goes in at serving. No source covers holding this raw blended soup, and blending takes only minutes.
+- **Healing broth** is cooled in shallow containers, refrigerated within 2 hours, frozen for the next week in reusable containers and thawed in the fridge, following USDA FSIS [Leftovers and Food Safety](https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/leftovers-and-food-safety). FSIS gives cooked leftovers 3–4 days refrigerated, and frozen time is about quality.
+- **Estonian stew (week 2) and curried cauliflower soup (week 4)** may be cooked Saturday evening and reheated to 165°F on Sunday, under the same FSIS guidance. Their cabbage, herbs, honey, lemon and cilantro go in on Sunday, and their broth thaws Friday night instead. Week 1's tortilla soup stays fresh because its broth is made that same day and its sweet potato would overcook when reheated. Week 3's mash is quick.
+
 ## Acknowledgements
 
 Only works whose licenses require credit or a notice are listed. The other 3D models were made for Monthly Cleanse in Blender.

@@ -14,9 +14,10 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from './u
 import {cn} from './utils'
 import plan from './plan'
 import {ingredient, buyLine, render, peopleLabel, BASE_PEOPLE, MIN_PEOPLE, MAX_PEOPLE} from './scale'
-import {methods, tools, broth, prep as prepTemplates, tips, lastTip, tripNotes} from './copy'
+import {methods, tools, broth, prep as prepTemplates, sundaySoupAhead, tips, lastTip, tripNotes} from './copy'
 import {sources, sourceLabel} from './sources'
 import {modelFor} from './models'
+import {makeAhead} from './makeahead'
 import {ModelView} from './ModelView'
 import {load, save, checkKey} from './storage'
 import './styles.css'
@@ -116,10 +117,11 @@ function App() {
       const b = buyLine(line, people)
       return {key: checkKey(ns, line, people), text: b.text, need: b.need}
     })])
-    : Object.entries(prepTemplates[prep]).map(([group, items]) => [group, items.map(item => {
-      // Progress is keyed by each task's original wording (the broth note's key is the week's broth text).
-      const [original, tpl] = item === 'BROTH' ? [week.broth, broth[w]] : item
-      return {key: checkKey(prepPrefix, original, people), text: render(tpl, people)}
+    : Object.entries(prepTemplates[prep]).map(([group, items]) => [group, items.flatMap(item => {
+      // Progress is keyed by each task's stable key (the broth note's key is the week's broth text).
+      if (item === 'SUNDAY_SOUP' && !sundaySoupAhead[w]) return []
+      const [original, tpl] = item === 'BROTH' ? [week.broth, broth[w]] : item === 'SUNDAY_SOUP' ? ['v2:sunday-soup-saturday', sundaySoupAhead[w]] : item
+      return [{key: checkKey(prepPrefix, original, people), text: render(tpl, people)}]
     })])
   const keys = tab === 0 ? list.map(i => day + '-' + i) : groups.flatMap(([, items]) => items.map(x => x.key))
   const done = keys.filter(k => checks[k]).length
@@ -284,6 +286,7 @@ function App() {
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
           <div className="space-y-2 text-[15px]">
             {tab === 1 && <p>{render(tripNotes[trip], people)}</p>}
+            {tab === 2 && <p className="text-muted-foreground">Blend smoothies and juices fresh each time. Keep prepped produce covered in the fridge at 40°F (4°C) or below.</p>}
             {tab === 1 && trip !== 2 && <p className="text-muted-foreground">Measured juices are extra to the whole fruit. {people === BASE_PEOPLE
               ? 'Round partial produce up and subtract leftovers.'
               : 'Whole produce is rounded up, with the exact amount below. Subtract leftovers.'}</p>}
@@ -351,6 +354,10 @@ function App() {
             <h3 className="text-sm font-semibold">Method</h3>
             <p className="text-[15px] leading-relaxed">{rs.method}</p>
           </section>
+          {makeAhead[r.name] && <section className="space-y-2">
+            <h3 className="text-sm font-semibold">Make ahead</h3>
+            <p className="text-[15px] leading-relaxed">{render(makeAhead[r.name], people)}</p>
+          </section>}
           <Source recipe={r} source={sources[modal]} people={people} />
           <div className="no-print">{printButton('Print recipe')}</div>
         </> : <>

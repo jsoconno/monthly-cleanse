@@ -44,32 +44,32 @@ export const tools = {23: 'Oven and {q:two trays}'}
 
 // Weekly broth notes, indexed like plan.weeks.
 export const broth = [
-  'On Sunday make broth. Use {q:2 cups} in the soup and freeze {q:2½ cups} for week {f:2}.',
+  'On Sunday make broth and use {q:2 cups} in the soup. Cool the rest in shallow containers and refrigerate within {f:2} hours, then freeze {q:2½ cups} for week {f:2} in a reusable freezer-safe container, leaving headspace.',
   'Thaw {q:2½ cups} of week {f:1} broth in the fridge on Saturday night.',
-  'On Sunday make broth and freeze {q:3 cups} for week {f:4}. Serve the mash separately.',
+  'On Sunday make broth. Cool it in shallow containers and refrigerate within {f:2} hours, then freeze {q:3 cups} for week {f:4} in a reusable freezer-safe container, leaving headspace. Serve the mash separately.',
   'Thaw {q:3 cups} of week {f:3} broth in the fridge on Saturday night.',
 ]
 
-// Prep checklists. Each task is [key, template]. The key is the task's original
-// two-person wording and must never change: saved checklist progress is stored
-// under it. The template is the wording shown, and can be edited freely.
-// Freezer packs: bag contents are fixed per serving; the number of bags and
-// bags per morning scale. Reserved produce rounds up to whole items.
+// Prep checklists. Each task is [key, template]. Saved progress is stored under
+// the key, so it never changes while a task keeps its meaning. Tasks from the
+// first release use their original two-person wording as the key; new tasks use
+// a 'v2:' key so old ticks never mark them done. Retired keys are listed in
+// retiredPrepKeys. Reserved produce rounds up to whole items.
 export const prep = [
   {
-    'Freezer packs': [
-      ['Label 14 individual bags. Freeze 2 peeled bananas and 2 cups wild blueberries in each. Use two bags each morning.',
-        'Label {q:14} bags. Freeze {f:2} peeled bananas and {f:2} cups wild blueberries in each. Use {q:two bags} each morning.'],
-      ['Keep cilantro and oranges fresh. Reserve separate fruit for the afternoon blends.',
-        'Keep cilantro and oranges fresh. Set aside separate fruit for the afternoon smoothies.'],
+    'Smoothie bananas': [
+      ['v2:tray-freeze-bananas',
+        'Peel {q:28} bananas and cut each into {f:4} pieces. Freeze them in a single layer on a lined tray until solid, then move them to reusable airtight freezer containers. Each morning’s smoothie takes {f:8} pieces per person. They may darken a little.'],
     ],
     'Monday to Wednesday': [
       ['Group 2 celery bunches for Monday, 4 large cucumbers for Tuesday, and 4 apples, 2 cucumbers and 8 celery sticks for Wednesday. Juice fresh.',
         'Group {c:2 celery bunches} for Monday, {c:4 large cucumbers} for Tuesday, and {c:4 apples}, {c:2 cucumbers} and {c:8 celery sticks} for Wednesday. Juice fresh each day.'],
       ['Set aside three berry bowls. Each takes a cup each of strawberries, blueberries, raspberries and blackberries. Rinse and add honey at serving.',
-        'Set aside {f:three} berry bowls. Each takes {q:a cup} each of strawberries, blueberries, raspberries and blackberries. Rinse and add honey when serving.'],
+        'Set aside {f:three} berry bowls in reusable containers. Each takes {q:a cup} each of strawberries, blueberries, raspberries and blackberries. Keep them unwashed, then rinse and add honey when serving.'],
       ['Reserve 12 romaine leaves, 6 bananas and 12 dates for Tuesday’s boats. Make date caramel on Monday.',
-        'Set aside {c:12 romaine leaves}, {c:6 bananas} and {c:12 dates} for Tuesday’s boats. Make the date caramel on Monday.'],
+        'Set aside {c:12 romaine leaves}, {c:6 bananas} and {c:12 dates} for Tuesday’s boats.'],
+      ['v2:date-caramel-monday',
+        'On Monday evening, blend the {c:12 dates}, pitted, with {q:4 tsp} lemon juice and {q:10 tbsp} water for Tuesday’s boats. Refrigerate the caramel covered.'],
       ['For each of two soup nights set aside 4 cups spinach, 2 cups grape tomatoes, 1 celery stick, 1 garlic clove, an orange and 2 basil leaves. Add half an avocado and blend fresh.',
         'For each of {f:two} soup nights, set aside {q:4 cups} spinach, {q:2 cups} grape tomatoes, {c:1 celery stick}, {c:1 garlic clove}, {c:an orange} and {c:2 basil leaves}. Add {q:half an avocado} and blend just before eating.'],
     ],
@@ -77,24 +77,46 @@ export const prep = [
   {
     'Thursday to Sunday': [
       ['Keep four days of smoothie packs frozen. Check the remaining herbs before shopping.',
-        'Keep {f:four} days of smoothie packs frozen. Check your herbs before shopping.'],
+        'Check there are enough frozen banana pieces for Thursday to Sunday, {f:8} per person each morning. Check your herbs before shopping.'],
       ['Portion two more berry bowls. Keep weekend fruit whole until serving.',
-        'Set aside {f:two} more berry bowls. Keep weekend fruit whole until serving.'],
+        'Set aside {f:two} more berry bowls the same way. Keep weekend fruit whole until serving.'],
       ['Set aside greens for Thursday juice, 12 romaine leaves for mango boats and 5 large potatoes for Friday.',
         'Set aside greens for Thursday’s juice, {c:12 romaine leaves} for the mango boats and {c:5 large potatoes} for Friday.'],
       ['Reserve 4 cups spinach for Saturday soup and 1 cup for Friday pesto.',
         'Set aside {q:4 cups} spinach for Saturday’s soup and {q:1 cup} for Friday’s pesto.'],
+      ['v2:friday-sauces-thursday',
+        'If you like, make Friday’s ketchup and honey mustard on Thursday evening and refrigerate them covered. Make the pesto fresh on Friday, as the basil darkens.'],
+      ['v2:saturday-soup-set',
+        'For Saturday’s spinach soup, also set aside {q:2 cups} grape tomatoes, {c:1 celery stick}, {c:1 garlic clove}, {c:an orange} and {c:2 basil leaves}. Add {q:half an avocado} and blend just before eating.'],
       'BROTH',
+      'SUNDAY_SOUP',
     ],
   },
+]
+
+// Optional Saturday cooking for the Sunday dinners that reheat well, by week.
+// Shown in Wednesday prep as SUNDAY_SOUP with key 'v2:sunday-soup-saturday'.
+// Cooling, holding and reheating follow USDA FSIS leftovers guidance. Week 1's
+// tortilla soup uses that day's broth and week 3's mash is quick, so both stay fresh.
+export const sundaySoupAhead = [
+  null,
+  'If you like, cook Sunday’s Estonian stew on Saturday evening, up to adding the cabbage, and thaw the broth on Friday night instead. Cool it in shallow containers and refrigerate within {f:2} hours. On Sunday, reheat it until steaming hot ({f:165°F}), then add the cabbage and herbs.',
+  null,
+  'If you like, cook and blend Sunday’s curried cauliflower soup on Saturday evening, and thaw the broth on Friday night instead. Cool it in shallow containers and refrigerate within {f:2} hours. On Sunday, reheat it until steaming hot ({f:165°F}), then stir in the honey, lemon and cilantro.',
+]
+
+// Keys of tasks no longer shown. Tests confirm they are never reused.
+export const retiredPrepKeys = [
+  'Label 14 individual bags. Freeze 2 peeled bananas and 2 cups wild blueberries in each. Use two bags each morning.',
+  'Keep cilantro and oranges fresh. Reserve separate fruit for the afternoon blends.',
 ]
 
 // Plan sidebar tips, one per weekday. BROTH is replaced by the week’s broth note.
 export const tips = [
   'Blend and refrigerate the date caramel for tomorrow’s banana boats.',
   'Set aside {c:4 apples}, {c:2 medium cucumbers} and {c:8 celery sticks} for tomorrow’s juice.',
-  'Restock after dinner. Keep {q:eight} smoothie packs frozen for Thursday to Sunday.',
-  'Save {c:five large potatoes} for Friday fries.',
+  'Restock after dinner, then check there are enough frozen banana pieces for Thursday to Sunday.',
+  'Save {c:five large potatoes} for Friday fries. If you like, make the ketchup and honey mustard tonight.',
   'Check the weekend fruit and reserve {q:four cups} of spinach for tomorrow’s soup.',
   'BROTH',
   'LAST',
@@ -103,7 +125,7 @@ export const lastTip = ['Check next week’s shopping list before you go.', 'Che
 
 // Introductions for the Sunday, Wednesday and Monthly bulk shopping lists.
 export const tripNotes = [
-  'For Monday to Wednesday, including {q:28 bananas} for the freezer packs. Frozen fruit and pantry goods are on Monthly bulk.',
+  'For Monday to Wednesday, including {q:28 bananas} to freeze for the week’s smoothies. Frozen fruit and pantry goods are on Monthly bulk.',
   'Shop after dinner on Wednesday for Thursday to Sunday. Smoothie bananas are already frozen.',
   'Frozen fruit and pantry staples for {f:four} weeks. Check what you have first. Seasonings, fresh ginger and turmeric are not listed.',
 ]

@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import plan from './src/plan.js'
 import {ingredient, buyLine, render, unmarked, scaleText, parse, MIN_PEOPLE, MAX_PEOPLE} from './src/scale.js'
-import {methods, tools, broth, prep, tips, lastTip, tripNotes} from './src/copy.js'
+import {methods, tools, broth, prep, sundaySoupAhead, retiredPrepKeys, tips, lastTip, tripNotes} from './src/copy.js'
+import {makeAhead} from './src/makeahead.js'
 import {sources} from './src/sources.js'
 import {load, save, normalize, checkKey, STORAGE_KEY} from './src/storage.js'
 
@@ -10,11 +11,12 @@ const {recipes, weeks, stock} = plan
 const COUNTS = [1, 2, 3, 4, 5, 6, 7, 8]
 const shopLines = weeks.flatMap(w => w.shop.flatMap(t => Object.values(t).flat()))
 const stockLines = Object.values(stock).flat()
-const prepTemplates = prep.flatMap(g => Object.values(g).flat()).filter(t => t !== 'BROTH').map(([, tpl]) => tpl)
-const allTemplates = [...methods, ...Object.values(tools), ...broth, ...prepTemplates, ...tips.filter(t => t !== 'BROTH' && t !== 'LAST'), ...lastTip, ...tripNotes]
+const prepTasks = prep.flatMap(g => Object.values(g).flat()).filter(t => Array.isArray(t))
+const prepTemplates = prepTasks.map(([, tpl]) => tpl)
+const allTemplates = [...methods, ...Object.values(tools), ...broth, ...prepTemplates, ...sundaySoupAhead.filter(Boolean), ...Object.values(makeAhead), ...tips.filter(t => t !== 'BROTH' && t !== 'LAST'), ...lastTip, ...tripNotes]
 
 // Prep text as it appeared in the first release. Saved prep progress is keyed
-// by this exact wording, so the keys in src/copy.js must match it forever.
+// by this exact wording, so kept tasks must use it as their key forever.
 const ORIGINAL_PREP = [
   {'Freezer packs': ['Label 14 individual bags. Freeze 2 peeled bananas and 2 cups wild blueberries in each. Use two bags each morning.', 'Keep cilantro and oranges fresh. Reserve separate fruit for the afternoon blends.'],
     'Monday to Wednesday': ['Group 2 celery bunches for Monday, 4 large cucumbers for Tuesday, and 4 apples, 2 cucumbers and 8 celery sticks for Wednesday. Juice fresh.', 'Set aside three berry bowls. Each takes a cup each of strawberries, blueberries, raspberries and blackberries. Rinse and add honey at serving.', 'Reserve 12 romaine leaves, 6 bananas and 12 dates for Tuesday’s boats. Make date caramel on Monday.', 'For each of two soup nights set aside 4 cups spinach, 2 cups grape tomatoes, 1 celery stick, 1 garlic clove, an orange and 2 basil leaves. Add half an avocado and blend fresh.']},
@@ -34,7 +36,8 @@ test('Two people reproduce every original quantity and instruction exactly', () 
   for (const line of [...shopLines, ...stockLines]) assert.deepEqual([buyLine(line, 2).text, buyLine(line, 2).need], [line, null])
   methods.forEach((t, i) => assert.equal(render(t, 2), recipes[i].method, `method ${i}`))
   assert.equal(render(tools[23], 2), recipes[23].tool)
-  broth.forEach((t, i) => assert.equal(render(t, 2), weeks[i].broth))
+  // Broth notes now add cooling guidance, but keep every amount and week from the original.
+  broth.forEach((t, i) => { for (const part of weeks[i].broth.match(/\d[\d½]* cups|week \d|Saturday night|Serve the mash separately/g)) assert.ok(render(t, 2).includes(part), part) })
 })
 
 // Broth notes from the first release (git 98b8857), copied as literals so the
@@ -50,32 +53,76 @@ const ORIGINAL_BROTH = [
 // two-person text (+ "@n" for other counts). The broth task used the week's broth note.
 const previousKey = (w, p, original, n) => checkKey('prep' + w + p, original, n)
 
-test('Every prep key, in every week, prep day and count, matches the previous key', () => {
-  let count = 0
-  for (const [w, week] of weeks.entries()) for (const [p, groups] of prep.entries()) {
-    assert.deepEqual(Object.keys(groups), Object.keys(ORIGINAL_PREP[p]))
-    for (const [group, items] of Object.entries(groups)) items.forEach((item, i) => {
-      const original = ORIGINAL_PREP[p][group][i] === 'BROTH' ? ORIGINAL_BROTH[w] : ORIGINAL_PREP[p][group][i]
-      const key = item === 'BROTH' ? week.broth : item[0]
-      for (const n of COUNTS) { assert.equal(checkKey('prep' + w + p, key, n), previousKey(w, p, original, n)); count++ }
-      assert.equal(checkKey('prep' + w + p, key, 2), 'prep' + w + p + original) // first-release format at 2 people
-    })
+const KEPT = ORIGINAL_PREP.flatMap(g => Object.values(g).flat()).filter(t => t !== 'BROTH' && !retiredPrepKeys.includes(t))
+const NEW_KEYS = ['v2:tray-freeze-bananas', 'v2:date-caramel-monday', 'v2:friday-sauces-thursday', 'v2:saturday-soup-set', 'v2:sunday-soup-saturday']
+// Every key a week's prep day shows, as the app builds them.
+const keysFor = (w, p) => Object.values(prep[p]).flat().flatMap(item =>
+  item === 'BROTH' ? [weeks[w].broth] : item === 'SUNDAY_SOUP' ? (sundaySoupAhead[w] ? ['v2:sunday-soup-saturday'] : []) : [item[0]])
+
+test('Kept prep tasks keep their first-release keys in every week, prep day and count', () => {
+  const shown = new Set(prepTasks.map(([k]) => k))
+  assert.equal(KEPT.length, 8)
+  for (const k of KEPT) assert.ok(shown.has(k), 'kept task still shown: ' + k.slice(0, 40))
+  for (const [w] of weeks.entries()) for (const p of [0, 1]) {
+    const original = ORIGINAL_PREP[p], keys = keysFor(w, p)
+    for (const k of Object.values(original).flat().map(t => t === 'BROTH' ? ORIGINAL_BROTH[w] : t).filter(t => !retiredPrepKeys.includes(t)))
+      for (const n of COUNTS) assert.ok(keys.map(x => checkKey('prep' + w + p, x, n)).includes(previousKey(w, p, k, n)), `week ${w + 1} day ${p} keeps ${k.slice(0, 30)} at ${n}`)
   }
-  assert.equal(count, 4 * 11 * COUNTS.length)
-  broth.forEach((t, i) => assert.equal(render(t, 2), ORIGINAL_BROTH[i], 'two-person broth text is unchanged'))
   weeks.forEach((w, i) => assert.equal(w.broth, ORIGINAL_BROTH[i], 'broth keys rely on this'))
 })
-test('New prep and shopping wording renders at 1, 2 and 4 people', () => {
-  const show = n => prep.flatMap(g => Object.values(g).flat()).filter(t => t !== 'BROTH').map(([, t]) => render(t, n))
-  assert.equal(show(2)[0], 'Label 14 bags. Freeze 2 peeled bananas and 2 cups wild blueberries in each. Use two bags each morning.')
-  assert.equal(show(1)[0], 'Label 7 bags. Freeze 2 peeled bananas and 2 cups wild blueberries in each. Use one bag each morning.')
-  assert.equal(show(4)[0], 'Label 28 bags. Freeze 2 peeled bananas and 2 cups wild blueberries in each. Use four bags each morning.')
-  assert.equal(show(4)[2], 'Group 4 celery bunches for Monday, 8 large cucumbers for Tuesday, and 8 apples, 4 cucumbers and 16 celery sticks for Wednesday. Juice fresh each day.')
-  assert.equal(show(1)[5], 'For each of two soup nights, set aside 2 cups spinach, 1 cup grape tomatoes, 1 celery stick, 1 garlic clove, an orange and 1 basil leaf. Add ¼ avocado and blend just before eating.')
-  assert.equal(render(tripNotes[0], 1), 'For Monday to Wednesday, including 14 bananas for the freezer packs. Frozen fruit and pantry goods are on Monthly bulk.')
-  assert.equal(render(tripNotes[0], 4), 'For Monday to Wednesday, including 56 bananas for the freezer packs. Frozen fruit and pantry goods are on Monthly bulk.')
-  assert.equal(render(tips[2], 4), 'Restock after dinner. Keep sixteen smoothie packs frozen for Thursday to Sunday.')
-  for (const n of [1, 2, 4]) for (const t of [...show(n), ...tripNotes.map(t => render(t, n)), ...tips.filter(t => t !== 'BROTH' && t !== 'LAST').map(t => render(t, n))]) assert.doesNotMatch(t, /[—{}]/)
+
+test('Retired tasks are gone and new tasks never reuse an old key', () => {
+  const allOld = ORIGINAL_PREP.flatMap(g => Object.values(g).flat())
+  assert.deepEqual(retiredPrepKeys, [allOld[0], allOld[1]])
+  for (const [w] of weeks.entries()) for (const p of [0, 1]) {
+    const keys = keysFor(w, p)
+    assert.equal(new Set(keys).size, keys.length, 'keys are unique within a prep day')
+    for (const k of retiredPrepKeys) assert.ok(!keys.includes(k))
+    for (const k of keys.filter(k => k.startsWith('v2:'))) { assert.ok(NEW_KEYS.includes(k), k); assert.ok(!allOld.includes(k)) }
+  }
+  // Sunday prep: bananas, date caramel and the four kept tasks. Wednesday: four kept, two new, broth, plus Saturday soup in weeks 2 and 4.
+  assert.deepEqual(weeks.map((_, w) => [keysFor(w, 0).length, keysFor(w, 1).length]), [[6, 7], [6, 8], [6, 7], [6, 8]])
+  assert.deepEqual(weeks.map((_, w) => keysFor(w, 1).includes('v2:sunday-soup-saturday')), [false, true, false, true])
+})
+
+test('New prep tasks render with correct counts at 1, 2 and 4 people', () => {
+  const task = key => prepTasks.find(([k]) => k === key)[1]
+  const bananas = task('v2:tray-freeze-bananas')
+  for (const [n, count] of [[1, 14], [2, 28], [4, 56]])
+    assert.equal(render(bananas, n), `Peel ${count} bananas and cut each into 4 pieces. Freeze them in a single layer on a lined tray until solid, then move them to reusable airtight freezer containers. Each morning’s smoothie takes 8 pieces per person. They may darken a little.`)
+  // 2 bananas per person per morning × 7 mornings = 14 per person, matching the Sunday shop.
+  for (const n of [1, 2, 4]) assert.ok(render(tripNotes[0], n).includes(`including ${14 * n} bananas to freeze`))
+  const caramel = task('v2:date-caramel-monday')
+  assert.equal(render(caramel, 1), 'On Monday evening, blend the 6 dates, pitted, with 2 tsp lemon juice and 5 tbsp water for Tuesday’s boats. Refrigerate the caramel covered.')
+  assert.equal(render(caramel, 2), 'On Monday evening, blend the 12 dates, pitted, with 4 tsp lemon juice and 10 tbsp water for Tuesday’s boats. Refrigerate the caramel covered.')
+  assert.equal(render(caramel, 4), 'On Monday evening, blend the 24 dates, pitted, with 8 tsp lemon juice and 20 tbsp water for Tuesday’s boats. Refrigerate the caramel covered.')
+  // The caramel quantities match the recipe at every count.
+  const boats = plan.recipes.find(r => r.name === 'Banana lettuce boats with date caramel')
+  for (const n of [1, 2, 4]) assert.ok(render(caramel, n).includes(ingredient('4 tsp lemon juice', n)) && render(caramel, n).includes(scaleText('10 tbsp', n)) && boats.method.includes('10 tbsp water'))
+  const soup = task('v2:saturday-soup-set')
+  assert.equal(render(soup, 1), 'For Saturday’s spinach soup, also set aside 1 cup grape tomatoes, 1 celery stick, 1 garlic clove, an orange and 1 basil leaf. Add ¼ avocado and blend just before eating.')
+  assert.equal(render(soup, 4), 'For Saturday’s spinach soup, also set aside 4 cups grape tomatoes, 2 celery sticks, 2 garlic cloves, two oranges and 4 basil leaves. Add an avocado and blend just before eating.')
+  assert.match(render(task('v2:friday-sauces-thursday'), 4), /ketchup and honey mustard on Thursday evening.*Make the pesto fresh on Friday/)
+  assert.match(render(sundaySoupAhead[1], 1), /Estonian stew on Saturday evening.*thaw the broth on Friday night.*refrigerate within 2 hours.*165°F/)
+  assert.match(render(sundaySoupAhead[3], 4), /curried cauliflower soup on Saturday evening.*thaw the broth on Friday night.*refrigerate within 2 hours.*165°F/)
+  assert.equal(sundaySoupAhead[0], null, 'week 1 tortilla soup stays fresh')
+  assert.equal(sundaySoupAhead[2], null, 'week 3 mash stays fresh')
+  for (const n of [1, 2, 4]) for (const t of [...prepTemplates, ...broth, ...sundaySoupAhead.filter(Boolean), ...tripNotes, ...tips.filter(t => t !== 'BROTH' && t !== 'LAST')]) assert.doesNotMatch(render(t, n), /[—{}]/)
+})
+
+test('Plan tips agree with the revised prep', () => {
+  const shown = [...tips.filter(t => t !== 'BROTH' && t !== 'LAST'), ...lastTip].map(t => render(t, 2)).join(' ')
+  assert.doesNotMatch(shown, /smoothie packs|bags/)
+  assert.equal(render(tips[2], 4), 'Restock after dinner, then check there are enough frozen banana pieces for Thursday to Sunday.')
+  assert.equal(render(tips[0], 2), 'Blend and refrigerate the date caramel for tomorrow’s banana boats.')
+  assert.match(render(tips[3], 2), /make the ketchup and honey mustard tonight/)
+})
+
+test('Make-ahead notes exist only for recipes with a prep task, and smoothies stay fresh', () => {
+  for (const name of Object.keys(makeAhead)) assert.ok(plan.recipes.some(r => r.name === name), name)
+  assert.match(makeAhead['Heavy Metal Detox Smoothie'], /Blend fresh each time/)
+  for (const name of ['Spinach soup', 'Sweet potato tortilla soup', 'Pesto', 'Cauliflower potato mash', 'Banana cherry smoothie', 'Banana berry smoothie']) assert.equal(makeAhead[name], undefined, name + ' stays fresh')
+  for (const r of plan.recipes) if (/\bsmoothie\b/i.test(r.name)) assert.doesNotMatch(makeAhead[r.name] || '', /blend (it|them) (on|the night|ahead)/i)
 })
 
 test('Every number in every instruction is marked as scaled or fixed', () => {
@@ -128,11 +175,11 @@ test('Banana and apple totals scale for every week and count', () => {
   }
 })
 
-test('Freezer packs scale the number of bags, not what goes in each', () => {
-  const t = prep[0]['Freezer packs'][0][1]
-  assert.equal(render(t, 3), 'Label 21 bags. Freeze 2 peeled bananas and 2 cups wild blueberries in each. Use three bags each morning.')
-  assert.equal(render(t, 6), 'Label 42 bags. Freeze 2 peeled bananas and 2 cups wild blueberries in each. Use six bags each morning.')
-  assert.equal(render(tripNotes[0], 3), 'For Monday to Wednesday, including 42 bananas for the freezer packs. Frozen fruit and pantry goods are on Monthly bulk.')
+test('Frozen smoothie bananas scale with people; pieces per person stay fixed', () => {
+  const t = prep[0]['Smoothie bananas'][0][1]
+  assert.match(render(t, 3), /^Peel 42 bananas and cut each into 4 pieces\..*takes 8 pieces per person/)
+  assert.match(render(t, 6), /^Peel 84 bananas and cut each into 4 pieces\..*takes 8 pieces per person/)
+  assert.equal(render(tripNotes[0], 3), 'For Monday to Wednesday, including 42 bananas to freeze for the week’s smoothies. Frozen fruit and pantry goods are on Monthly bulk.')
 })
 
 test('Lemon water scales the number of glasses, not what goes in each', () => {
@@ -145,13 +192,14 @@ test('Lemon water scales the number of glasses, not what goes in each', () => {
 
 test('Schedule counts stay fixed while per-batch and per-person amounts behave correctly', () => {
   const berries = prep[0]['Monday to Wednesday'][1][1]
-  assert.equal(render(berries, 1), 'Set aside three berry bowls. Each takes half a cup each of strawberries, blueberries, raspberries and blackberries. Rinse and add honey when serving.')
-  assert.equal(render(berries, 3), 'Set aside three berry bowls. Each takes 1½ cups each of strawberries, blueberries, raspberries and blackberries. Rinse and add honey when serving.')
-  assert.equal(render(prep[0]['Monday to Wednesday'][3][1], 3), 'For each of two soup nights, set aside 6 cups spinach, 3 cups grape tomatoes, 2 celery sticks, 2 garlic cloves, two oranges and 3 basil leaves. Add ¾ avocado and blend just before eating.')
-  assert.match(render(prep[1]['Thursday to Sunday'][0][1], 5), /^Keep four days/)
+  assert.equal(render(berries, 1), 'Set aside three berry bowls in reusable containers. Each takes half a cup each of strawberries, blueberries, raspberries and blackberries. Keep them unwashed, then rinse and add honey when serving.')
+  assert.equal(render(berries, 3), 'Set aside three berry bowls in reusable containers. Each takes 1½ cups each of strawberries, blueberries, raspberries and blackberries. Keep them unwashed, then rinse and add honey when serving.')
+  const soupNights = prepTasks.find(([k]) => k.startsWith('For each of two soup nights'))[1]
+  assert.equal(render(soupNights, 3), 'For each of two soup nights, set aside 6 cups spinach, 3 cups grape tomatoes, 2 celery sticks, 2 garlic cloves, two oranges and 3 basil leaves. Add ¾ avocado and blend just before eating.')
+  assert.match(render(prep[1]['Thursday to Sunday'][0][1], 5), /^Check there are enough frozen banana pieces for Thursday to Sunday, 8 per person/)
   assert.match(render(prep[1]['Thursday to Sunday'][1][1], 5), /^Set aside two more berry bowls/)
-  assert.match(render(broth[0], 4), /Use 4 cups in the soup and freeze 5 cups for week 2\./)
-  assert.equal(render(tips[3], 3), 'Save eight large potatoes for Friday fries.')
+  assert.match(render(broth[0], 4), /use 4 cups in the soup\..*freeze 5 cups for week 2/)
+  assert.match(render(tips[3], 3), /^Save eight large potatoes for Friday fries\./)
   assert.equal(render(methods[5], 4), recipes[5].method, 'per-glass shot measures do not scale')
   assert.equal(render(methods[1], 6), recipes[1].method, 'per-person celery juice does not scale')
   assert.equal(render(methods[2], 1), recipes[2].method, 'per-person cucumber juice does not scale')
