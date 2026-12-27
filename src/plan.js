@@ -232,7 +232,7 @@ export default {
         "½ cup dried cranberries",
         "2 red apples"
       ],
-      "method": "Remove the tough stems. Massage kale with avocado, honey, lemon and ½ tsp each of salt and pepper. Fold in chopped apples, pecans and cranberries. Share one batch of Kale Apple Salad at lunch.",
+      "method": "Remove the tough stems. Massage kale with avocado, honey, lemon and ½ tsp each of salt and pepper. Fold in chopped apples, pecans and cranberries. Share at lunch.",
       "mins": 10,
       "tool": "Large bowl"
     },
@@ -285,7 +285,7 @@ export default {
         "2 basil leaves",
         "½ avocado"
       ],
-      "method": "Blend the tomatoes, celery and garlic with the orange juice. Feed in the spinach gradually. Blend in basil and avocado. Serve immediately. One pint of tomatoes equals two volume cups. Share one batch, listed as four servings, between two dinner bowls.",
+      "method": "Blend the tomatoes, celery and garlic with the orange juice. Feed in the spinach gradually. Blend in basil and avocado. Serve immediately. One pint of tomatoes equals two cups. Divide between two dinner bowls.",
       "mins": 8,
       "tool": "Blender"
     },
@@ -314,7 +314,7 @@ export default {
         "¼ cup cilantro",
         "1 garlic clove"
       ],
-      "method": "Finely dice mango, cucumber, tomatoes and celery. Mix with chopped cilantro and minced garlic. Spoon into the leaves at the table. This adapts the cucumber boat idea to romaine.",
+      "method": "Finely dice mango, cucumber, tomatoes and celery. Mix with chopped cilantro and minced garlic. Spoon into the leaves at the table.",
       "mins": 12,
       "tool": "Knife and board"
     },

@@ -1,0 +1,4 @@
+Salad Bowl by Jarlan Perez [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/9lnNCNuF5w0)
+
+Monthly Cleanse adaptation (salad-poly-adapted.blend and public/models/salad.glb)
+Removed seven crouton-like cubes and fifteen white dressing strips. Deepened the leaf green. Separated the bowl, greens and tomatoes into editable meshes and centered the model at the base of the bowl. Retained the original low-poly surfaces.
